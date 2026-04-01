@@ -3,6 +3,28 @@ const Task = require('../models/task');
 const Schedule = require('../models/schedule');
 const AuditLog = require('../models/auditLog');
 
+// ดูรายชื่อ Employee ที่ Supervisor สามารถมอบหมายงานได้
+exports.getAssignableEmployees = async (req, res) => {
+    try {
+        // หา Supervisor คนนี้ว่าอยู่ใต้ HR ไหน
+        const supervisor = await User.findById(req.user.user_id).select('hr_in_charge');
+        if (!supervisor) return res.status(404).json({ message: "Supervisor not found" });
+
+        // ดึง Employee ทั้งหมดที่อยู่ใต้ HR เดียวกัน (รวมตัวเอง แต่ไม่รวม Supervisor อื่น)
+        const employees = await User.find({
+            hr_in_charge: supervisor.hr_in_charge,
+            $or: [
+                { is_supervisor: false },
+                { _id: req.user.user_id }
+            ]
+        }).select('-password').sort({ first_name: 1 });
+
+        res.status(200).json(employees);
+    } catch (err) {
+        res.status(500).send("Server Error");
+    }
+};
+
 // สร้างและมอบหมายงาน
 exports.createTask = async (req, res) => {
     try {

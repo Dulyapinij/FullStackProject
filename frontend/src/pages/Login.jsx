@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import API from '../api/axios';
 import { useNavigate } from 'react-router-dom';
 
 function Login() {
@@ -10,24 +10,23 @@ function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    setErrorMsg(''); // ล้าง Error เก่าก่อน
+    setErrorMsg('');
 
     try {
-      // ยิง API ไปหา Backend ของเรา (อย่าลืมเช็ค Port ให้ตรงนะครับ)
-      const response = await axios.post('https://localhost:4001/api/auth/login', {
+      const response = await API.post('/auth/login', {
         email: email,
         password: password
       });
 
-      // ถ้าสำเร็จ Backend จะส่ง token กลับมา เราก็เก็บใส่กระเป๋า (localStorage) ไว้
-      const token = response.data.token;
+      const { token, user } = response.data;
       localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(user));
 
-      // ล็อกอินผ่านปุ๊บ เด้งไปหน้า Dashboard ทันที
-      navigate('/dashboard');
+      if (user.role === 'System Admin') navigate('/admin');
+      else if (user.role === 'HR Officer') navigate('/hr');
+      else navigate('/employee');
       
     } catch (error) {
-      // ถ้า Error (เช่น รหัสผิด) ให้แสดงข้อความเตือน
       setErrorMsg(error.response?.data?.error || 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ');
     }
   };

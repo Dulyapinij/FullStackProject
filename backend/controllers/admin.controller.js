@@ -96,6 +96,30 @@ exports.changeRole = async (req, res) => {
     }
 };
 
+// ดู User ทั้งหมดในระบบ
+exports.getAllUsers = async (req, res) => {
+    try {
+        const users = await User.find().select('-password').sort({ role: 1, createdAt: -1 });
+        res.status(200).json(users);
+    } catch (err) {
+        res.status(500).send("Server Error");
+    }
+};
+
+// ดู Log ทั้งหมด (Admin เห็นได้แต่ไม่เห็น details)
+exports.getLogs = async (req, res) => {
+    try {
+        const logs = await AuditLog.find()
+            .populate('user_id', 'first_name last_name email role')
+            .populate('target_user_id', 'first_name last_name email role')
+            .select('-details')
+            .sort({ createdAt: -1 });
+        res.status(200).json(logs);
+    } catch (err) {
+        res.status(500).send("Server Error");
+    }
+};
+
 // เปลี่ยน HR ประจำตัวให้ Employee
 exports.changeHRInCharge = async (req, res) => {
     try {
