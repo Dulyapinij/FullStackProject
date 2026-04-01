@@ -10,7 +10,7 @@ function TaskList() {
   useEffect(() => {
     const fetchTasks = async () => {
       try {
-        const params = filter ? { status: filter } : {};
+        const params = filter ? { status: filter, all: 'true' } : { all: 'true' };
         const response = await API.get('/employee/tasks', { params });
         setTasks(response.data);
       } catch (err) {
@@ -71,6 +71,9 @@ function TaskList() {
               <p className="text-gray-600 mt-1">{task.description}</p>
             )}
             <div className="mt-2 text-sm text-gray-500 flex gap-4">
+              <span className="text-blue-600 font-medium">
+                ผู้รับผิดชอบ: {task.assignees?.map(a => `${a.first_name} ${a.last_name}`).join(', ')}
+              </span>
               <span>มอบหมายโดย: {task.assigned_by?.first_name} {task.assigned_by?.last_name}</span>
               <span>Deadline: {new Date(task.deadline).toLocaleDateString('th-TH')}</span>
             </div>

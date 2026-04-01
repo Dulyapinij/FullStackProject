@@ -36,23 +36,27 @@ exports.getSchedule = async (req, res) => {
 
 // ดูงานที่ได้รับมอบหมาย
 exports.getTasks = async (req, res) => {
-    try {
-        const { status } = req.query; // รับ Query ดูสถานะ
-        
-        // หางานที่ assignees มี ID ของฉันอยู่
-        let filter = { assignees: req.user.user_id };
-        if (status) {
-            filter.status = status; // กรองเฉพาะ Ongoing หรือ Completed
-        }
+  try {
+    const { status, all } = req.query; 
+    let filter = {};
 
-        const tasks = await Task.find(filter)
-            .populate('assigned_by', 'first_name last_name') // ดึงชื่อคนสั่งงานมาโชว์ด้วย
-            .sort({ deadline: 1 });
-
-        res.status(200).json(tasks);
-    } catch (err) {
-        res.status(500).send("Server Error");
+    if (all !== 'true') {
+      filter.assignees = req.user.user_id;
     }
+
+    if (status) {
+      filter.status = status;
+    }
+
+    const tasks = await Task.find(filter)
+      .populate('assigned_by', 'first_name last_name')
+      .populate('assignees', 'first_name last_name')
+      .sort({ deadline: 1 });
+
+    res.status(200).json(tasks);
+  } catch (err) {
+    res.status(500).send("Server Error");
+  }
 };
 
 // กดเสร็จสิ้นการทำงาน
