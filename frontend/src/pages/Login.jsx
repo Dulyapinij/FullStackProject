@@ -10,10 +10,9 @@ function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    setErrorMsg(''); // ล้าง Error เก่าก่อน
+    setErrorMsg('');
 
     try {
-      // ยิง API ไปหา Backend ของเรา (อย่าลืมเช็ค Port ให้ตรงนะครับ)
       const response = await API.post('/auth/login', {
         email: email,
         password: password
@@ -28,7 +27,6 @@ function Login() {
       else navigate('/employee');
       
     } catch (error) {
-      // ถ้า Error (เช่น รหัสผิด) ให้แสดงข้อความเตือน
       setErrorMsg(error.response?.data?.error || 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ');
     }
   };

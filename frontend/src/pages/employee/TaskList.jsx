@@ -26,7 +26,6 @@ function TaskList() {
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">งานทั้งหมด</h1>
 
-      {/* Filter */}
       <div className="flex gap-3 mb-6">
         <button
           onClick={() => setFilter('')}
