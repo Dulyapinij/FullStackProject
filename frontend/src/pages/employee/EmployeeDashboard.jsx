@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import TaskList from './TaskList';
 import WorkPage from './WorkPage';
+import LearningMaterials from './LearningMaterials';
+import MyLog from './MyLog';
+import ScheduleView from './ScheduleView';
+import CreateTask from './CreateTask';
+import ManageSchedule from './ManageSchedule';
 
 function EmployeeDashboard() {
   const user = JSON.parse(localStorage.getItem('user'));
@@ -30,18 +35,17 @@ function EmployeeDashboard() {
     switch (activeTab) {
       case 'tasks': return <TaskList />;
       case 'work': return <WorkPage />;
-      case 'materials': return <div className="p-6 text-gray-500">เอกสาร (coming soon)</div>;
-      case 'schedule': return <div className="p-6 text-gray-500">ตารางงาน (coming soon)</div>;
-      case 'logs': return <div className="p-6 text-gray-500">Log (coming soon)</div>;
-      case 'create-task': return <div className="p-6 text-gray-500">สร้างงาน (coming soon)</div>;
-      case 'manage-schedule': return <div className="p-6 text-gray-500">จัดตารางงาน (coming soon)</div>;
+      case 'materials': return <LearningMaterials />;
+      case 'schedule': return <ScheduleView />;
+      case 'logs': return <MyLog />;
+      case 'create-task': return <CreateTask />;
+      case 'manage-schedule': return <ManageSchedule />;
       default: return null;
     }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-100">
-      {/* Navbar */}
       <div className="bg-white shadow px-6 py-4 flex justify-between items-center">
         <div>
           <h1 className="text-xl font-bold text-blue-600">
@@ -55,7 +59,6 @@ function EmployeeDashboard() {
       </div>
 
       <div className="flex flex-1">
-        {/* Sidebar */}
         <div className="w-48 bg-white shadow-sm flex flex-col gap-1 p-3">
           {menus.map((menu) => (
             <button
@@ -72,7 +75,6 @@ function EmployeeDashboard() {
           ))}
         </div>
 
-        {/* Content */}
         <div className="flex-1">
           {renderContent()}
         </div>

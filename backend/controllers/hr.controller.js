@@ -130,6 +130,18 @@ exports.getEmployees = async (req, res) => {
     }
 };
 
+// ดูเอกสารการเรียนรู้ทั้งหมด
+exports.getLearningMaterials = async (req, res) => {
+    try {
+        const materials = await LearningMaterial.find()
+            .populate('created_by', 'first_name last_name')
+            .sort({ createdAt: -1 });
+        res.status(200).json(materials);
+    } catch (err) {
+        res.status(500).send("Server Error");
+    }
+};
+
 // ลบเอกสารการเรียนรู้
 exports.deleteLearningMaterial = async (req, res) => {
     try {

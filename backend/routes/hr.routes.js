@@ -10,6 +10,7 @@ router.get('/employees', verifyToken, isHR, hrController.getEmployees);
 router.patch('/employee/:id/supervisor', verifyToken, isHR, hrController.toggleSupervisor);
 router.patch('/employee/:id/status', verifyToken, isHR, hrController.toggleEmployeeStatus);
 router.get('/logs', verifyToken, isHR, hrController.getLogs);
+router.get('/learning-materials', verifyToken, isHR, hrController.getLearningMaterials);
 router.post('/learning-materials', verifyToken, isHR, hrController.addLearningMaterial);
 router.delete('/learning-materials/:id', verifyToken, isHR, hrController.deleteLearningMaterial);
 
