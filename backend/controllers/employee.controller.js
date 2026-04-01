@@ -4,19 +4,29 @@ const Schedule = require('../models/schedule');
 const AuditLog = require('../models/auditLog');
 const LearningMaterial = require('../models/learningMaterial');
 
-// ดูตารางงาน
+// ดูตารางงานทุกคน (รับ week_start เป็น YYYY-MM-DD)
 exports.getSchedule = async (req, res) => {
     try {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        
-        const nextWeek = new Date(today);
-        nextWeek.setDate(today.getDate() + 7);
+        const { week_start } = req.query;
 
+        const startOfWeek = week_start ? new Date(week_start) : new Date();
+        startOfWeek.setHours(0, 0, 0, 0);
+        // ถ้าไม่ส่ง week_start มา ให้ใช้วันจันทร์ของสัปดาห์ปัจจุบัน
+        if (!week_start) {
+            const day = startOfWeek.getDay() || 7;
+            startOfWeek.setDate(startOfWeek.getDate() - day + 1);
+        }
+
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(startOfWeek.getDate() + 6);
+        endOfWeek.setHours(23, 59, 59, 999);
+
+        // ดึง schedule ทุกคนในช่วงสัปดาห์นั้น
         const schedules = await Schedule.find({
-            employee_id: req.user.user_id,
-            work_date: { $gte: today, $lte: nextWeek }
-        }).sort({ work_date: 1 });
+            work_date: { $gte: startOfWeek, $lte: endOfWeek }
+        })
+        .populate('employee_id', 'first_name last_name is_supervisor')
+        .sort({ work_date: 1 });
 
         res.status(200).json(schedules);
     } catch (err) {
