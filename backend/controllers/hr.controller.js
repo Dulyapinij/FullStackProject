@@ -118,6 +118,39 @@ exports.getLogs = async (req, res) => {
     }
 };
 
+// ดู Employee ทั้งหมดที่ HR คนนี้ดูแล
+exports.getEmployees = async (req, res) => {
+    try {
+        const employees = await User.find({ hr_in_charge: req.user.user_id })
+            .select('-password')
+            .sort({ is_supervisor: -1, first_name: 1 });
+        res.status(200).json(employees);
+    } catch (err) {
+        res.status(500).send("Server Error");
+    }
+};
+
+// ลบเอกสารการเรียนรู้
+exports.deleteLearningMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const material = await LearningMaterial.findById(id);
+        if (!material) return res.status(404).json({ message: "Material not found" });
+
+        await LearningMaterial.findByIdAndDelete(id);
+
+        await AuditLog.create({
+            user_id: req.user.user_id,
+            action: 'DELETE_LEARNING_MATERIAL',
+            details: { material_title: material.title }
+        });
+
+        res.status(200).json({ message: "Learning material deleted" });
+    } catch (err) {
+        res.status(500).send("Server Error");
+    }
+};
+
 // เพิ่มเอกสารการเรียนรู้
 exports.addLearningMaterial = async (req, res) => {
     try {
