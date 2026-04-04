@@ -3,6 +3,8 @@ require('./config/database').connect();
 
 const express = require('express');
 const cors = require('cors');
+const rateLimit = require('express-rate-limit');
+
 const authRoutes = require('./routes/auth.routes');
 const adminRoutes = require('./routes/admin.routes');
 const hrRoutes = require('./routes/hr.routes');
@@ -12,6 +14,18 @@ const employeeRoutes = require('./routes/employee.routes');
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// Rate limiting: นับเฉพาะ login fail, จำกัด 5 ครั้ง / 15 นาที / ต่อ IP
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    skipSuccessfulRequests: true,
+    message: { message: 'Too many login attempts, please try again after 15 minutes.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/hr', hrRoutes);

@@ -1,26 +1,39 @@
 const User = require('../models/user');
 const AuditLog = require('../models/auditLog');
 const bcrypt = require('bcryptjs');
+const { validatePasswordLength, checkPwnedPassword } = require('../utils/passwordValidator');
 
 // สร้าง HR Officer
 exports.createHR = async (req, res) => {
     try {
         const { first_name, last_name, email, password } = req.body;
         if (!(email && password && first_name && last_name)) {
-            return res.status(400).send("All input is required");
+            return res.status(400).json({ message: "All input is required" });
+        }
+
+        // เช็ค Password Length
+        const lengthCheck = validatePasswordLength(password);
+        if (!lengthCheck.valid) {
+            return res.status(400).json({ message: lengthCheck.message });
+        }
+
+        // เช็ค Pwned Password
+        const pwnedCheck = await checkPwnedPassword(password);
+        if (!pwnedCheck.safe) {
+            return res.status(400).json({ message: pwnedCheck.message });
         }
 
         const oldUser = await User.findOne({ email: email.toLowerCase() });
-        if (oldUser) return res.status(409).send("User already exists");
+        if (oldUser) return res.status(409).json({ message: "User already exists" });
 
-        const encryptedPassword = await bcrypt.hash(password, 10);
+        // hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
         const hrUser = await User.create({
             first_name, last_name,
             email: email.toLowerCase(),
-            password: encryptedPassword,
+            password: hashedPassword,
             role: 'HR Officer'
         });
-
         await AuditLog.create({
             user_id: req.user.user_id,
             action: 'CREATE_HR',
@@ -76,11 +89,11 @@ exports.changeRole = async (req, res) => {
         // Admin เปลี่ยน Role ได้ แต่ตั้ง Supervisor ไม่ได้
         user.role = new_role;
         if (new_role === 'Employee') {
-            user.is_supervisor = false; 
+            user.is_supervisor = false;
         } else {
             user.is_supervisor = false;
         }
-        
+
         await user.save();
 
         await AuditLog.create({

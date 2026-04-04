@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import TaskList from './TaskList';
 import WorkPage from './WorkPage';
 import LearningMaterials from './LearningMaterials';
@@ -10,6 +11,18 @@ import ManageSchedule from './ManageSchedule';
 function EmployeeDashboard() {
   const user = JSON.parse(localStorage.getItem('user'));
   const isSupervisor = user?.is_supervisor;
+  const [searchParams] = useSearchParams();
+  const [linkedMsg, setLinkedMsg] = useState('');
+  const [linkedError, setLinkedError] = useState('');
+
+  useEffect(() => {
+    if (searchParams.get('linked') === 'true') {
+      setLinkedMsg('เชื่อมต่อ GitHub สำเร็จแล้ว');
+    }
+    if (searchParams.get('error') === 'already_linked') {
+      setLinkedError('GitHub account นี้ถูกผูกกับบัญชีอื่นไปแล้ว');
+    }
+  }, []);
 
   const menus = [
     { key: 'tasks', label: 'งานทั้งหมด' },
@@ -53,10 +66,29 @@ function EmployeeDashboard() {
           </h1>
           <p className="text-sm text-gray-500">{user?.first_name} {user?.last_name}</p>
         </div>
-        <button onClick={handleLogout} className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">
-          Logout
-        </button>
+        <div className="flex gap-2">
+          <a
+            href={`http://localhost:4001/api/auth/github/link/start?token=${localStorage.getItem('token')}`}
+            className="bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-700"
+          >
+            เชื่อมต่อ GitHub
+          </a>
+          <button onClick={handleLogout} className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">
+            Logout
+          </button>
+        </div>
       </div>
+
+      {linkedMsg && (
+        <div className="bg-green-100 text-green-700 text-sm text-center py-2">
+          {linkedMsg}
+        </div>
+      )}
+      {linkedError && (
+        <div className="bg-red-100 text-red-700 text-sm text-center py-2">
+          {linkedError}
+        </div>
+      )}
 
       <div className="flex flex-1">
         <div className="w-48 bg-white shadow-sm flex flex-col gap-1 p-3">
