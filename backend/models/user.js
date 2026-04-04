@@ -33,9 +33,17 @@ const userSchema = new mongoose.Schema({
     type: Boolean, 
     default: false 
   },
-  hr_in_charge: { 
-    type: mongoose.Schema.Types.ObjectId, 
+  hr_in_charge: {
+    type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
+    default: null
+  },
+  github_id: {
+    type: String,
+    default: null
+  },
+  totp_secret: {
+    type: String,
     default: null
   }
 }, { 

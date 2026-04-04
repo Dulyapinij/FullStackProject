@@ -2,23 +2,39 @@ const User = require('../models/user');
 const AuditLog = require('../models/auditLog');
 const LearningMaterial = require('../models/learningMaterial');
 const bcrypt = require('bcryptjs');
+const { validatePasswordLength, checkPwnedPassword } = require('../utils/passwordValidator');
 
 // HR สร้าง Employee
 exports.createEmployee = async (req, res) => {
     try {
+        // เช็คว่า Input ทั้งหมดต้องมีค่า ไม่ว่าง
         const { first_name, last_name, email, password } = req.body;
         if (!(email && password && first_name && last_name)) {
-            return res.status(400).send("All input is required");
+            return res.status(400).json({ message: "All input is required" });
         }
 
-        const oldUser = await User.findOne({ email: email.toLowerCase() });
-        if (oldUser) return res.status(409).send("User already exists");
+        // เช็ค Password Length
+        const lengthCheck = validatePasswordLength(password);
+        if (!lengthCheck.valid) {
+            return res.status(400).json({ message: lengthCheck.message });
+        }
 
-        const encryptedPassword = await bcrypt.hash(password, 10);
+        // เช็ค Pwned Password
+        const pwnedCheck = await checkPwnedPassword(password);
+        if (!pwnedCheck.safe) {
+            return res.status(400).json({ message: pwnedCheck.message });
+        }
+
+        // เช็ค email ซ้ำ
+        const oldUser = await User.findOne({ email: email.toLowerCase() });
+        if (oldUser) return res.status(409).json({ message: "User already exists" });
+
+        // hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
         const employee = await User.create({
             first_name, last_name,
             email: email.toLowerCase(),
-            password: encryptedPassword,
+            password: hashedPassword,
             role: 'Employee',
             hr_in_charge: req.user.user_id // จับยัดเข้าใต้ HR ที่เป็นคนกดสร้างทันที
         });
@@ -32,7 +48,7 @@ exports.createEmployee = async (req, res) => {
 
         res.status(201).json({ message: "Employee created successfully", user: employee });
     } catch (err) {
-        res.status(500).send("Server Error");
+        res.status(500).json({ message: "Server Error" });
     }
 };
 
@@ -168,7 +184,11 @@ exports.addLearningMaterial = async (req, res) => {
     try {
         const { title, description, document_url } = req.body;
         if (!title || !document_url) {
-            return res.status(400).send("Title and document_url are required");
+            return res.status(400).json({ message: "Title and document_url are required" });
+        }
+
+        if (!document_url.startsWith('http://') && !document_url.startsWith('https://')) {
+            return res.status(400).json({ message: "document_url must start with http:// or https://" });
         }
 
         const material = await LearningMaterial.create({

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import API from '../../api/axios';
+import PasswordInput from '../../components/PasswordInput';
 
 function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('create-hr');
@@ -11,7 +12,7 @@ function AdminDashboard() {
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm();
+  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm({ mode: 'onChange' });
 
   const showMessage = (type, msg) => {
     if (type === 'success') { setSuccess(msg); setError(''); }
@@ -151,12 +152,7 @@ function AdminDashboard() {
                   className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>}
               </div>
-              <div>
-                <label className="block text-gray-700 mb-1">Password</label>
-                <input type="password" {...register('password', { required: 'กรุณากรอก Password', minLength: { value: 6, message: 'Password ต้องมีอย่างน้อย 6 ตัว' } })}
-                  className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>}
-              </div>
+              <PasswordInput register={register} errors={errors} watch={watch} />
               <button type="submit" disabled={isSubmitting}
                 className="bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">
                 {isSubmitting ? 'กำลังสร้าง...' : 'สร้าง HR Officer'}
