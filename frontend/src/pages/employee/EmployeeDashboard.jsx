@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import TaskList from './TaskList';
 import WorkPage from './WorkPage';
 import LearningMaterials from './LearningMaterials';
@@ -9,6 +9,12 @@ import CreateTask from './CreateTask';
 import ManageSchedule from './ManageSchedule';
 
 function EmployeeDashboard() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user || user.role !== 'Employee') navigate('/');
+  }, [navigate]);
+
   const user = JSON.parse(localStorage.getItem('user'));
   const isSupervisor = user?.is_supervisor;
   const [searchParams] = useSearchParams();

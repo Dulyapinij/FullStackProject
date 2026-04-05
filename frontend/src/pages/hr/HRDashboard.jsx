@@ -1,9 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import API from '../../api/axios';
 import PasswordInput from '../../components/PasswordInput';
 
 function HRDashboard() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user || user.role !== 'HR Officer') navigate('/');
+  }, [navigate]);
   const [activeTab, setActiveTab] = useState('employee');
   const [employees, setEmployees] = useState([]);
   const [employeesLoading, setEmployeesLoading] = useState(false);

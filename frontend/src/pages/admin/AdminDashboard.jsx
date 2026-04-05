@@ -1,9 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import API from '../../api/axios';
 import PasswordInput from '../../components/PasswordInput';
 
 function AdminDashboard() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user || user.role !== 'System Admin') navigate('/');
+  }, [navigate]);
   const [activeTab, setActiveTab] = useState('create-hr');
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
