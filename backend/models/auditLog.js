@@ -1,10 +1,10 @@
 const mongoose = require('mongoose');
 
 const auditLogSchema = new mongoose.Schema({
-  user_id: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'User', 
-    required: true 
+  user_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: false
     // ใครเป็นคนทำ Action นี้
   },
   action: { 
