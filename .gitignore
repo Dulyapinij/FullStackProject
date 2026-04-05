@@ -31,3 +31,6 @@ yarn-debug.log*
 .DS_Store
 .AppleDouble
 .LSOverride
+
+# ==========================
+.scannerwork
