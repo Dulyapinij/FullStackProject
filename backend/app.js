@@ -12,7 +12,8 @@ const supervisorRoutes = require('./routes/supervisor.routes');
 const employeeRoutes = require('./routes/employee.routes');
 
 const app = express();
-app.use(cors());
+app.disable('x-powered-by');
+app.use(cors({ origin: 'http://localhost:5173' }))
 app.use(express.json());
 
 // Rate limiting: นับเฉพาะ login fail, จำกัด 5 ครั้ง / 15 นาที / ต่อ IP
