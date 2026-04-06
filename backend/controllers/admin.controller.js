@@ -6,13 +6,13 @@ const { validatePasswordLength, checkPwnedPassword } = require('../utils/passwor
 // สร้าง HR Officer
 exports.createHR = async (req, res) => {
     try {
-        const { first_name, last_name, email, password } = req.body;
+        const { first_name, last_name, email, password, mfa_enabled = false } = req.body;
         if (!(email && password && first_name && last_name)) {
             return res.status(400).json({ message: "All input is required" });
         }
 
         // เช็ค Password Length
-        const lengthCheck = validatePasswordLength(password);
+        const lengthCheck = validatePasswordLength(password, mfa_enabled);
         if (!lengthCheck.valid) {
             return res.status(400).json({ message: lengthCheck.message });
         }

@@ -5,6 +5,7 @@ const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
+const { doubleCsrf } = require('csrf-csrf');
 
 const authRoutes = require('./routes/auth.routes');
 const adminRoutes = require('./routes/admin.routes');
@@ -14,13 +15,36 @@ const employeeRoutes = require('./routes/employee.routes');
 
 const app = express();
 app.disable('x-powered-by');
+
 app.use(cors({ 
     origin: 'http://localhost:5173',
     credentials: true
-}))
+}));
 app.use(express.json());
+app.use(cookieParser()); // อ่าน HttpOnly Cookies
 
-// Rate limiting: นับเฉพาะ login fail, จำกัด 5 ครั้ง / 15 นาที / ต่อ IP
+const { doubleCsrfProtection, generateToken } = doubleCsrf({
+    getSecret: () => {
+        if (!process.env.CSRF_SECRET) {
+            throw new Error("CSRF_SECRET is missing in environment variables");
+        }
+        return process.env.CSRF_SECRET;
+    },
+    cookieName: "x-csrf-token",
+    cookieOptions: {
+        httpOnly: true,
+        sameSite: "strict",
+        secure: process.env.NODE_ENV === "production"
+    },
+    getTokenFromRequest: (req) => req.headers["x-csrf-token"]
+});
+
+app.get('/api/csrf-token', (req, res) => {
+    res.json({ csrfToken: generateToken(req, res) });
+});
+
+app.use(doubleCsrfProtection);
+
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 5,
@@ -30,10 +54,7 @@ const loginLimiter = rateLimit({
     legacyHeaders: false,
 });
 
-app.use(cookieParser());
 app.use('/api/auth/login', loginLimiter);
-app.use('/api/auth/2fa/login', loginLimiter);
-app.use('/api/auth/2fa/verify-setup', loginLimiter)
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/hr', hrRoutes);

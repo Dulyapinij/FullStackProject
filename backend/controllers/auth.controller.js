@@ -5,11 +5,48 @@ const AuditLog = require('../models/auditLog');
 const axios = require('axios');
 const speakeasy = require('speakeasy');
 const QRCode = require('qrcode');
+const crypto = require('crypto');
 
 // dummy hash สำหรับ timing attack prevention
 const DUMMY_HASH = '$2b$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012345';
 
 const INVALID_MSG = "Login failed; Invalid user ID or password.";
+
+const FRONTEND_URL = 'http://localhost:5173';
+
+const issueTokensAndSetCookies = async (res, user) => {
+    const accessToken = jwt.sign(
+        { user_id: user._id, email: user.email, role: user.role },
+        process.env.TOKEN_KEY,
+        { expiresIn: "15m" }
+    );
+    const refreshToken = jwt.sign(
+        { user_id: user._id },
+        process.env.REFRESH_TOKEN_KEY, // ต้องมาจาก .env
+        { expiresIn: "7d" }
+    );
+
+    user.refresh_token = refreshToken;
+    await user.save();
+
+    // Set HttpOnly, Secure Cookies
+    const cookieOptions = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict'
+    };
+    
+    res.cookie('accessToken', accessToken, { 
+        ...cookieOptions,
+        maxAge: 15 * 60 * 1000
+    });
+    res.cookie('refreshToken', refreshToken, {
+        ...cookieOptions,
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    });
+
+    return { accessToken };
+};
 
 exports.login = async (req, res) => {
     try {
@@ -59,14 +96,12 @@ exports.login = async (req, res) => {
     }
 };
 
-const FRONTEND_URL = 'http://localhost:5173';
-
 // Step 1: redirect ไป GitHub เพื่อ login
-exports.githubLogin = (_req, res) => {
-    const params = new URLSearchParams({
-        client_id: process.env.GITHUB_CLIENT_ID,
-        scope: 'user:email',
-    });
+exports.githubLogin = (req, res) => {
+    const state = crypto.randomBytes(16).toString('hex');
+    res.cookie('oauth_state', state, { httpOnly: true, maxAge: 10 * 60 * 1000 }); // เก็บ state ลง Cookie 10 นาที
+    
+    const params = new URLSearchParams({ client_id: process.env.GITHUB_CLIENT_ID, scope: 'user:email', state });
     res.redirect(`https://github.com/login/oauth/authorize?${params}`);
 };
 
@@ -75,7 +110,9 @@ exports.githubLogin = (_req, res) => {
 exports.githubCallback = async (req, res) => {
     try {
         const { code, state } = req.query;
-        if (!code) return res.redirect(`${FRONTEND_URL}/?error=missing_code`);
+        const savedState = req.cookies.oauth_state;
+        if (!state || state !== savedState) return res.redirect(`${FRONTEND_URL}/?error=invalid_state`);
+        res.clearCookie('oauth_state');
 
         // แลก code เป็น access token
         const tokenRes = await axios.post(
@@ -125,11 +162,7 @@ exports.githubCallback = async (req, res) => {
             return res.redirect(`${FRONTEND_URL}/?error=not_linked`);
         }
 
-        const token = jwt.sign(
-            { user_id: user._id, email: user.email, role: user.role },
-            process.env.TOKEN_KEY,
-            { expiresIn: '5m' }
-        );
+        await issueTokensAndSetCookies(res, user);
 
         await AuditLog.create({
             user_id: user._id,
@@ -137,7 +170,7 @@ exports.githubCallback = async (req, res) => {
             details: { email: user.email }
         });
 
-        res.redirect(`${FRONTEND_URL}/auth/callback?token=${token}`);
+        res.redirect(`${FRONTEND_URL}/auth/callback`);
 
     } catch (err) {
         console.log(err);
@@ -268,11 +301,7 @@ exports.verifySetup2FA = async (req, res) => {
 
         if (!verified) return res.status(401).json({ message: "รหัสไม่ถูกต้อง" });
 
-        const token = jwt.sign(
-            { user_id: user._id, email: user.email, role: user.role },
-            process.env.TOKEN_KEY,
-            { expiresIn: "5m" }
-        );
+        await issueTokensAndSetCookies(res, user);
 
         await AuditLog.create({
             user_id: user._id,
@@ -281,7 +310,6 @@ exports.verifySetup2FA = async (req, res) => {
         });
 
         res.status(200).json({
-            token,
             user: { id: user._id, first_name: user.first_name, last_name: user.last_name, email: user.email, role: user.role, is_supervisor: user.is_supervisor }
         });
     } catch (err) {
@@ -315,11 +343,7 @@ exports.login2FA = async (req, res) => {
 
         if (!verified) return res.status(401).json({ message: "รหัสไม่ถูกต้อง" });
 
-        const token = jwt.sign(
-            { user_id: user._id, email: user.email, role: user.role },
-            process.env.TOKEN_KEY,
-            { expiresIn: "5m" }
-        );
+        await issueTokensAndSetCookies(res, user);
 
         await AuditLog.create({
             user_id: user._id,
@@ -328,11 +352,42 @@ exports.login2FA = async (req, res) => {
         });
 
         res.status(200).json({
-            token,
             user: { id: user._id, first_name: user.first_name, last_name: user.last_name, email: user.email, role: user.role, is_supervisor: user.is_supervisor }
         });
     } catch (err) {
         console.log(err);
         res.status(500).json({ message: "Server Error" });
     }
+};
+
+exports.refreshToken = async (req, res) => {
+    try {
+        const refreshToken = req.cookies.refreshToken;
+        if (!refreshToken) return res.status(401).json({ message: "No refresh token" });
+
+        const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_KEY);
+        const user = await User.findById(decoded.user_id);
+
+        if (!user || user.refresh_token !== refreshToken || user.status === 'Disabled') {
+            return res.status(403).json({ message: "Invalid refresh token" });
+        }
+
+        const accessToken = jwt.sign({ user_id: user._id, email: user.email, role: user.role }, process.env.TOKEN_KEY, { expiresIn: "15m" });
+        
+        res.cookie('accessToken', accessToken, { 
+            httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', maxAge: 15 * 60 * 1000 
+        });
+
+        res.status(200).json({ message: "Token refreshed" });
+    } catch (err) { return res.status(403).json({ message: "Invalid token" }); }
+};
+
+exports.logout = async (req, res) => {
+    try {
+        const refreshToken = req.cookies.refreshToken;
+        if (refreshToken) await User.findOneAndUpdate({ refresh_token: refreshToken }, { refresh_token: null });
+        res.clearCookie('accessToken');
+        res.clearCookie('refreshToken');
+        res.status(200).json({ message: "Logged out" });
+    } catch (err) { res.status(500).json({ message: "Server Error" }); }
 };

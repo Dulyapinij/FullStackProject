@@ -1,26 +1,29 @@
 const crypto = require('crypto');
 const axios = require('axios');
 
-const MIN_LENGTH = 8;
 const MAX_LENGTH = 64;
 
-function validatePasswordLength(password) {
-  if (password.length < MIN_LENGTH) {
-    return {
-      valid: false,
-      message: `รหัสผ่านต้องมีอย่างน้อย ${MIN_LENGTH} ตัวอักษร`,
+function validatePasswordLength(password, hasMFA = false) {
+  const MIN_LENGTH = hasMFA ? 8 : 15;
+  const MAX_LENGTH = 64;
+
+  if (!password) {
+    return { valid: false, message: "Password is required" };
+  }
+  if (password.length < minLength) {
+    return { 
+      valid: false, 
+      message: `Password must be at least ${minLength} characters long${hasMFA ? ' (with MFA)' : ' (without MFA)'}.` 
     };
   }
-
-  if (password.length > MAX_LENGTH) {
-    return {
-      valid: false,
-      message: `รหัสผ่านต้องไม่เกิน ${MAX_LENGTH} ตัวอักษร`,
+  if (password.length > maxLength) {
+    return { 
+      valid: false, 
+      message: `Password cannot exceed ${maxLength} characters.` 
     };
   }
-
-  return { valid: true };
-}
+    return { valid: true };
+};
 
 async function checkPwnedPassword(password) {
   const hash = crypto.createHash('sha1').update(password).digest('hex').toUpperCase();
