@@ -128,7 +128,7 @@ exports.githubCallback = async (req, res) => {
         const token = jwt.sign(
             { user_id: user._id, email: user.email, role: user.role },
             process.env.TOKEN_KEY,
-            { expiresIn: '24h' }
+            { expiresIn: '5m' }
         );
 
         await AuditLog.create({
@@ -271,7 +271,7 @@ exports.verifySetup2FA = async (req, res) => {
         const token = jwt.sign(
             { user_id: user._id, email: user.email, role: user.role },
             process.env.TOKEN_KEY,
-            { expiresIn: "24h" }
+            { expiresIn: "5m" }
         );
 
         await AuditLog.create({
@@ -318,7 +318,7 @@ exports.login2FA = async (req, res) => {
         const token = jwt.sign(
             { user_id: user._id, email: user.email, role: user.role },
             process.env.TOKEN_KEY,
-            { expiresIn: "24h" }
+            { expiresIn: "5m" }
         );
 
         await AuditLog.create({

@@ -4,6 +4,7 @@ require('./config/database').connect();
 const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
+const cookieParser = require('cookie-parser');
 
 const authRoutes = require('./routes/auth.routes');
 const adminRoutes = require('./routes/admin.routes');
@@ -13,7 +14,10 @@ const employeeRoutes = require('./routes/employee.routes');
 
 const app = express();
 app.disable('x-powered-by');
-app.use(cors({ origin: 'http://localhost:5173' }))
+app.use(cors({ 
+    origin: 'http://localhost:5173',
+    credentials: true
+}))
 app.use(express.json());
 
 // Rate limiting: นับเฉพาะ login fail, จำกัด 5 ครั้ง / 15 นาที / ต่อ IP
@@ -26,6 +30,7 @@ const loginLimiter = rateLimit({
     legacyHeaders: false,
 });
 
+app.use(cookieParser());
 app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
