@@ -32,6 +32,8 @@ const loginLimiter = rateLimit({
 
 app.use(cookieParser());
 app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/2fa/login', loginLimiter);
+app.use('/api/auth/2fa/verify-setup', loginLimiter)
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/hr', hrRoutes);
