@@ -45,6 +45,10 @@ const userSchema = new mongoose.Schema({
   totp_secret: {
     type: String,
     default: null
+  },
+  refresh_token: {
+    type: String,
+    default: null
   }
 }, { 
   timestamps: true
