@@ -10,16 +10,16 @@ function validatePasswordLength(password, hasMFA = false) {
   if (!password) {
     return { valid: false, message: "Password is required" };
   }
-  if (password.length < minLength) {
+  if (password.length < MIN_LENGTH) {
     return { 
       valid: false, 
-      message: `Password must be at least ${minLength} characters long${hasMFA ? ' (with MFA)' : ' (without MFA)'}.` 
+      message: `Password must be at least ${MIN_LENGTH} characters long${hasMFA ? ' (with MFA)' : ' (without MFA)'}.` 
     };
   }
-  if (password.length > maxLength) {
+  if (password.length > MAX_LENGTH) {
     return { 
       valid: false, 
-      message: `Password cannot exceed ${maxLength} characters.` 
+      message: `Password cannot exceed ${MAX_LENGTH} characters.` 
     };
   }
     return { valid: true };
