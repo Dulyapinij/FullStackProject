@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import API from '../../api/axios';
+import DOMPurify from 'dompurify';
 
 function TaskList() {
   const [tasks, setTasks] = useState([]);
@@ -68,7 +69,10 @@ function TaskList() {
               </span>
             </div>
             {task.description && (
-              <p className="text-gray-600 mt-1">{task.description}</p>
+              <p 
+                className="text-gray-600 mt-1"
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(task.description) }} 
+              />
             )}
             <div className="mt-2 text-sm text-gray-500 flex gap-4">
               <span className="text-blue-600 font-medium">

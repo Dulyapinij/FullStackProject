@@ -8,10 +8,11 @@ exports.getAssignableEmployees = async (req, res) => {
   try {
     // ดึง Employee ทั้งหมดและตัวเอง
     const employees = await User.find({
-      $or: [
-        { is_supervisor: false },
-        { _id: req.user.user_id }
-      ]
+        role: 'Employee',
+        $or: [
+            { is_supervisor: false },
+            { _id: req.user.user_id }
+        ]
     }).select('-password').sort({ first_name: 1 });
 
     res.status(200).json(employees);

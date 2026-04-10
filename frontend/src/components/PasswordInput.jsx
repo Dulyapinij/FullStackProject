@@ -4,13 +4,18 @@ import zxcvbn from 'zxcvbn';
 const STRENGTH_COLORS = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-blue-500', 'bg-green-500'];
 const STRENGTH_LABELS = ['อ่อนมาก', 'อ่อน', 'พอใช้', 'แข็งแรง', 'แข็งแรงมาก'];
 
-function PasswordInput({ register, errors, watch }) {
+function PasswordInput({ register, errors, watch, mfaEnabled = false }) {
   const [strength, setStrength] = useState(0);
   const passwordValue = watch('password');
 
+  const requiredMinLength = mfaEnabled ? 8 : 15;
+
   const { onChange, ...rest } = register('password', {
     required: 'กรุณากรอก Password',
-    minLength: { value: 8, message: 'Password ต้องมีอย่างน้อย 8 ตัวอักษร' },
+    minLength: { 
+      value: requiredMinLength, 
+      message: `Password ต้องมีอย่างน้อย ${requiredMinLength} ตัวอักษร ${mfaEnabled ? '(มี MFA)' : '(ไม่มี MFA)'}` 
+    },
     maxLength: { value: 64, message: 'Password ต้องไม่เกิน 64 ตัวอักษร' },
   });
 
@@ -26,6 +31,7 @@ function PasswordInput({ register, errors, watch }) {
         }}
         className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
+      
       {passwordValue && (
         <div className="mt-2">
           <div className="flex gap-1">
