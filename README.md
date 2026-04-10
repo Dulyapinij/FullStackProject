@@ -53,7 +53,7 @@ flowchart TD
     G --> H
     H --> I{OTP ถูกต้อง?}
     I -->|ไม่| D
-    I -->|ใช่| J[ออก JWT 24h - เข้าระบบได้]
+    I -->|ใช่| J[ออก Access Token 15m + Refresh Token 7d\nเก็บใน HttpOnly Cookie]
 ```
 
 ### 2. GitHub SSO
@@ -70,7 +70,7 @@ Backend แลก code เป็น access token
         ↓
 หา user ที่ผูก github_id นั้น
         ↓
-ออก JWT อายุ 24 ชั่วโมง
+ออก Access Token 15 นาที + Refresh Token 7 วัน (HttpOnly Cookie)
 ```
 
 ### Security Measures ใน Authentication
@@ -126,7 +126,8 @@ flowchart LR
 
 ## Bonus Features
 - ✅ **2FA (TOTP)** — Google Authenticator compatible
-- ✅ **CSRF Protection** — ใช้ JWT ใน Authorization header แทน cookie ทำให้ไม่เสี่ยง CSRF โดยธรรมชาติ
+- ✅ **CSRF Protection** — ใช้ `csrf-csrf` Double Submit Cookie pattern: Backend ออก CSRF token ผ่าน `/api/csrf-token`, Frontend แนบใน header `x-csrf-token` ทุก mutating request (POST/PUT/PATCH/DELETE)
+- ✅ **Refresh Token** — Access Token อายุ 15 นาที, Refresh Token อายุ 7 วัน เก็บใน HttpOnly Cookie, rotate ทุกครั้งที่ใช้
 
 ---
 
