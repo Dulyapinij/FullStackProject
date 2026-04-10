@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 
 function Callback() {
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token = searchParams.get('token');
+    // อ่าน token จาก hash fragment (#token=...) เพื่อไม่ให้รั่วไหลใน server/proxy logs
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const token = hash.get('token');
 
     if (!token) {
       navigate('/');
