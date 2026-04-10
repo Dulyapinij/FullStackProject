@@ -12,7 +12,7 @@ const DUMMY_HASH = bcrypt.hashSync(require('crypto').randomBytes(16).toString('h
 
 const INVALID_MSG = "Login failed; Invalid user ID or password.";
 
-const FRONTEND_URL = 'http://localhost:5173';
+const FRONTEND_URL = process.env.FRONTEND_URL;
 
 const issueTokensAndSetCookies = async (res, user) => {
     const accessToken = jwt.sign(
@@ -95,8 +95,6 @@ exports.login = async (req, res) => {
         return res.status(500).json({ message: "Server Error" });
     }
 };
-
-const FRONTEND_URL = process.env.FRONTEND_URL;
 
 // Step 1: redirect ไป GitHub เพื่อ login
 exports.githubLogin = (req, res) => {
