@@ -6,8 +6,8 @@ const axios = require('axios');
 const speakeasy = require('speakeasy');
 const QRCode = require('qrcode');
 
-// dummy hash สำหรับ timing attack prevention
-const DUMMY_HASH = '$2b$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012345';
+// dummy hash สำหรับ timing attack prevention — generate ตอน startup เพื่อให้ timing สม่ำเสมอ
+const DUMMY_HASH = bcrypt.hashSync(require('crypto').randomBytes(16).toString('hex'), 10);
 
 const INVALID_MSG = "Login failed; Invalid user ID or password.";
 
@@ -59,7 +59,7 @@ exports.login = async (req, res) => {
     }
 };
 
-const FRONTEND_URL = 'http://localhost:5173';
+const FRONTEND_URL = process.env.FRONTEND_URL;
 
 // Step 1: redirect ไป GitHub เพื่อ login
 exports.githubLogin = (_req, res) => {
@@ -137,7 +137,8 @@ exports.githubCallback = async (req, res) => {
             details: { email: user.email }
         });
 
-        res.redirect(`${FRONTEND_URL}/auth/callback?token=${token}`);
+        // ส่ง token ผ่าน fragment (#) แทน query string เพื่อไม่ให้ถูก log ใน server/proxy logs
+        res.redirect(`${FRONTEND_URL}/auth/callback#token=${token}`);
 
     } catch (err) {
         console.log(err);
